@@ -18,13 +18,7 @@ import javax.validation.constraints.Size;
 @ToString
     public class RegisterDTO {
 
-        @NotBlank(message = "Name is required")
-        @Size(min = 1, max = 10, message = "Gender must be between 1 and 10 characters")
-        private String name;
 
-        @NotBlank(message = "Email is required")
-        @Email(message = "Enter a valid email")
-        private String email;
 
         @NotBlank(message = "Password is required")
         @Size(min = 6,max = 25, message = "Password must be at least 8 characters")
