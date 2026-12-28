@@ -22,20 +22,10 @@ import java.util.Properties;
 @Configuration
 @EnableTransactionManagement
 @Slf4j
+
 @PropertySource("classpath:application.properties")
 public class ApplictionDataConfig {
 
-//    @Value("${jdbc.driver_class_name}")
-//    private String driverClassName;
-//
-//    @Value("${jdbc.url}")
-//    private String url;
-//
-//    @Value("${jdbc.username}")
-//    private String username;
-//
-//    @Value("${jdbc.password}")
-//    private String password;
 
 
     public ApplictionDataConfig() {
@@ -57,10 +47,7 @@ public class ApplictionDataConfig {
         dataSource.setPassword(environment.getProperty("spring.datasource.password"));
 
 
-//        dataSource.setDriverClassName("com.mysql.cj.jdbc.Driver");
-//        dataSource.setUrl("jdbc:mysql://localhost:3306/poc");
-//        dataSource.setUsername("root");
-//        dataSource.setPassword("root");
+
         return dataSource;
     }
 
@@ -131,5 +118,6 @@ public class ApplictionDataConfig {
         return transactionManager;
     }
 }
+
 
 

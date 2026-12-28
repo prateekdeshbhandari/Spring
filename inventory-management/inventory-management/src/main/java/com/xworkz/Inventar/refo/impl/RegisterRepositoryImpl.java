@@ -149,6 +149,38 @@ public class RegisterRepositoryImpl implements RegisterRepository {
     }
 
     @Override
+    public boolean updateResetToken(String email, String resetToken, LocalDateTime resetTokenExpiry) {
+
+        EntityManager manager = emf.createEntityManager();
+        EntityTransaction transaction = manager.getTransaction();
+
+        try {
+            transaction.begin();
+
+            int result = manager.createQuery(
+                            "UPDATE RegisterEntity r SET r.resetToken = :token, r.resetTokenExpiry = :expiry WHERE r.email = :email")
+                    .setParameter("token", resetToken)
+                    .setParameter("expiry", resetTokenExpiry)
+                    .setParameter("email", email.trim())
+                    .executeUpdate();
+
+            transaction.commit();
+
+            return result > 0;
+
+        } catch (PersistenceException e) {
+            if (transaction.isActive()) {
+                transaction.rollback();
+            }
+            log.error("Failed to update reset token for email: {}", email, e);
+            return false;
+
+        } finally {
+            manager.close();
+        }
+    }
+
+    @Override
     public RegisterEntity findEntityByResetToken(String resetToken) {
 
         EntityManager manager = emf.createEntityManager();

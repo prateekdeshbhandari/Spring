@@ -71,6 +71,12 @@ public class RegisterServiceImpl implements RegisterService {
         dto.setPassword(encodedPassword);
         BeanUtils.copyProperties(dto, registerEntity);
 
+        // Initialize login-attempt tracking fields for new users
+        registerEntity.setAttempts(0);
+        registerEntity.setBlocked(false);
+        registerEntity.setResetToken(null);
+        registerEntity.setResetTokenExpiry(null);
+
         String imageName = saveProfileImage(dto.getFile());
         if (imageName != null) {
             registerEntity.setProfileImage(imageName);
@@ -123,6 +129,15 @@ public class RegisterServiceImpl implements RegisterService {
             return null;
         }
 
+        // Blocked users cannot log in, even with the correct password
+        if (Boolean.TRUE.equals(entity.getBlocked())) {
+            log.info("Login blocked for email: {}", dto.getEmail());
+            RegisterDTO blockedDto = new RegisterDTO();
+            blockedDto.setBlocked(true);
+            blockedDto.setMessage("Your account has been blocked due to 3 unsuccessful login attempts.");
+            return blockedDto;
+        }
+
         // Use this if the stored password is BCrypt encoded
         boolean matched = bcryptPasswordEncoder.matches(
                 dto.getPassword(),
@@ -130,10 +145,34 @@ public class RegisterServiceImpl implements RegisterService {
         );
 
         if (matched) {
+            // Correct password: reset failed-attempt counter
+            entity.setAttempts(0);
+            entity.setBlocked(false);
+            registerRepository.update(entity);
+
             RegisterDTO dto1 = new RegisterDTO();
             BeanUtils.copyProperties(entity, dto1);
             return dto1;
         }
+
+        // Wrong password: increase attempts by 1 (handle NULL safely)
+        int attempts = entity.getAttempts() == null ? 0 : entity.getAttempts();
+        attempts = attempts + 1;
+        entity.setAttempts(attempts);
+
+        if (attempts >= 3) {
+            entity.setBlocked(true);
+            registerRepository.update(entity);
+
+            log.info("Account blocked after {} failed attempts", attempts);
+
+            RegisterDTO blockedDto = new RegisterDTO();
+            blockedDto.setBlocked(true);
+            blockedDto.setMessage("Your account has been blocked due to 3 unsuccessful login attempts.");
+            return blockedDto;
+        }
+
+        registerRepository.update(entity);
 
         System.out.println("Password does not match");
         return null;
@@ -287,10 +326,15 @@ public class RegisterServiceImpl implements RegisterService {
         }
 
         String token = InventarUtil.generateResetToken();
+        LocalDateTime expiry = LocalDateTime.now().plusMinutes(15);
 
-        entity.setResetToken(token);
-        entity.setResetTokenExpiry(LocalDateTime.now().plusMinutes(15));
-       registerRepository.update(entity);
+        // Save token directly with a targeted update query
+        boolean tokenSaved = registerRepository.updateResetToken(email, token, expiry);
+
+        if (!tokenSaved) {
+            log.error("Failed to save reset token for email: {}", email);
+            return false;
+        }
 
         String resetUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/register/resetPassword")
@@ -300,11 +344,17 @@ public class RegisterServiceImpl implements RegisterService {
         String body = "Click the link below to reset your password:\n" + resetUrl
                 + "\nThis link expires in 15 minutes.";
 
-        return emailService.sendEmail(
-                email,
-                "Password Reset",
-                body
-        );
+        try {
+            return emailService.sendEmail(
+                    email,
+                    "Password Reset",
+                    body
+            );
+        } catch (Exception e) {
+            // Token is already saved; only the email delivery failed
+            log.error("Reset token saved but email sending failed for: {}", email, e);
+            return false;
+        }
     }
 
     @Override

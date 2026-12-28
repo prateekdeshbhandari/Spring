@@ -73,6 +73,13 @@ public class RegisterController {
         log.info("DTO: " + dto);
 
         if (dto != null) {
+            // Account is blocked - do not allow login
+            if (Boolean.TRUE.equals(dto.getBlocked())) {
+                model.addAttribute("msg", dto.getMessage());
+                model.addAttribute("loginDto", loginDto);
+                return "Login";
+            }
+
             model.addAttribute("registerDto", dto);
 
 

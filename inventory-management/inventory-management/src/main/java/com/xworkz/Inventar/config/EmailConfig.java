@@ -3,6 +3,8 @@ package com.xworkz.Inventar.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.thymeleaf.spring5.SpringTemplateEngine;
+import org.thymeleaf.spring5.templateresolver.SpringResourceTemplateResolver;
 
 import java.util.Properties;
 @Configuration
@@ -28,6 +30,20 @@ public class EmailConfig {
         properties.put("mail.debug", "true");
 
         return mailSender;
+
+
     }
+
+//    @Bean
+//    public SpringResourceTemplateResolver springResourceTemplateResolver() {
+//
+//
+//    }
+//    public SpringTemplateEngine getTemplate() {
+//
+//
+//    }
+//    }
+
 }
 

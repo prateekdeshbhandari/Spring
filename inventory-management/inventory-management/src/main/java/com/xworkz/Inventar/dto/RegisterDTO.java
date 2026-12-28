@@ -48,5 +48,7 @@ import javax.validation.constraints.Size;
 
     private Boolean blocked;
 
+    private String message;
+
     }
 
